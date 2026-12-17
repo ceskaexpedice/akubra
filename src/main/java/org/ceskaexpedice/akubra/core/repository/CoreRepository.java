@@ -17,6 +17,7 @@
 package org.ceskaexpedice.akubra.core.repository;
 
 import org.ceskaexpedice.akubra.LockOperation;
+import org.ceskaexpedice.akubra.DatastreamRange;
 import org.ceskaexpedice.akubra.processingindex.ProcessingIndex;
 import org.ceskaexpedice.akubra.reference.ReferenceFactory;
 import org.ceskaexpedice.fedoramodel.DigitalObject;
@@ -131,6 +132,8 @@ public interface CoreRepository {
      * @return An InputStream representing the datastream content.
      */
     InputStream getDatastreamContent(String pid, String dsId);
+
+    DatastreamRange getDatastreamContentRange(String pid, String dsId, long offset, long length);
 
     /**
      * Retrieves a datastream by its internal identifier.

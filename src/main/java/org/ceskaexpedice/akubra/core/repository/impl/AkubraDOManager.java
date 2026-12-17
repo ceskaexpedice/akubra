@@ -23,6 +23,7 @@ import org.akubraproject.map.IdMapper;
 import org.akubraproject.map.IdMappingBlobStore;
 import org.apache.commons.io.IOUtils;
 import org.ceskaexpedice.akubra.DistributedLocksException;
+import org.ceskaexpedice.akubra.DatastreamRange;
 import org.ceskaexpedice.akubra.LockOperation;
 import org.ceskaexpedice.akubra.RepositoryException;
 import org.ceskaexpedice.akubra.config.RepositoryConfiguration;
@@ -123,7 +124,13 @@ class AkubraDOManager {
         BlobStore fsDatastreamStore = new FSBlobStore(new URI("urn:example.org:fsDatastreamStore"), new File(configuration.getDatastreamStorePath()));
         IdMapper fsDatastreamStoreMapper = new HashPathIdMapper(configuration.getDatastreamStorePattern());
         BlobStore datastreamStore = new IdMappingBlobStore(new URI("urn:example.org:datastreamStore"), fsDatastreamStore, fsDatastreamStoreMapper);
-        AkubraLowlevelStorage retval = new AkubraLowlevelStorage(objectStore, datastreamStore, true, true);
+        AkubraLowlevelStorage retval = new AkubraLowlevelStorage(
+                objectStore,
+                datastreamStore,
+                true,
+                true,
+                new File(configuration.getDatastreamStorePath()),
+                fsDatastreamStoreMapper);
         return retval;
     }
 
@@ -147,6 +154,14 @@ class AkubraDOManager {
         try {
             return storage.retrieveDatastream(dsKey);
         } catch (LowlevelStorageException e) {
+            throw new RepositoryException(e);
+        }
+    }
+
+    DatastreamRange retrieveDatastreamRange(String dsKey, long offset, long length) {
+        try {
+            return ((AkubraLowlevelStorage) storage).retrieveDatastreamRange(dsKey, offset, length);
+        } catch (Exception e) {
             throw new RepositoryException(e);
         }
     }

@@ -289,6 +289,20 @@ public interface AkubraRepository {
     DatastreamContentWrapper getDatastreamContent(String pid, KnownDatastreams dsId);
 
     /**
+     * Opens a byte range of a managed datastream stored in Akubra's filesystem store.
+     * External (E/R) and inline XML (X) datastreams are not supported.
+     *
+     * @param pid object PID
+     * @param dsId datastream ID
+     * @param offset zero-based byte offset
+     * @param length maximum number of bytes to read; the returned length is clipped at EOF
+     * @return range metadata and a stream limited to the requested bytes
+     */
+    DatastreamRange getDatastreamContentRange(String pid, String dsId, long offset, long length);
+
+    DatastreamRange getDatastreamContentRange(String pid, KnownDatastreams dsId, long offset, long length);
+
+    /**
      * Deletes a datastream from an object.
      *
      * @param pid  The persistent identifier of the object.

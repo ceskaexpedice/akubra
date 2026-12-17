@@ -60,6 +60,12 @@ public class DatastreamMetadataSaxHandler extends DefaultHandler {
         // Extract <contentLocation REF="...">
         if (insideDatastreamVersion && "contentLocation".equals(localName)) {
             metadata.put("LOCATION", attributes.getValue("REF"));
+            metadata.put("LOCATION_TYPE", attributes.getValue("TYPE"));
+        }
+
+        if (insideDatastreamVersion && "binaryContent".equals(localName)) {
+            metadata.put("INLINE_BINARY_CONTENT", "true");
+            throw new SAXException(InternalSaxUtils.FOUND);
         }
     }
 

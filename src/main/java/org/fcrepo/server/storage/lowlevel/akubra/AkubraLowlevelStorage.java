@@ -5,6 +5,7 @@
 package org.fcrepo.server.storage.lowlevel.akubra;
 
 import org.akubraproject.*;
+import org.akubraproject.map.IdMapper;
 import org.apache.commons.io.IOUtils;
 import org.fcrepo.common.Constants;
 import org.fcrepo.common.FaultException;
@@ -25,6 +26,10 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Iterator;
 import java.util.Map;
 
@@ -50,6 +55,10 @@ public class AkubraLowlevelStorage
     private final boolean forceSafeObjectOverwrites;
 
     private final boolean forceSafeDatastreamOverwrites;
+
+    private final File datastreamStorePath;
+
+    private final IdMapper datastreamStoreMapper;
 
     /**
      * Creates an instance using the given blob stores.
@@ -82,10 +91,21 @@ public class AkubraLowlevelStorage
                                  BlobStore datastreamStore,
                                  boolean forceSafeObjectOverwrites,
                                  boolean forceSafeDatastreamOverwrites) {
+        this(objectStore, datastreamStore, forceSafeObjectOverwrites, forceSafeDatastreamOverwrites, null, null);
+    }
+
+    public AkubraLowlevelStorage(BlobStore objectStore,
+                                 BlobStore datastreamStore,
+                                 boolean forceSafeObjectOverwrites,
+                                 boolean forceSafeDatastreamOverwrites,
+                                 File datastreamStorePath,
+                                 IdMapper datastreamStoreMapper) {
         this.objectStore = objectStore;
         this.datastreamStore = datastreamStore;
         this.forceSafeObjectOverwrites = forceSafeObjectOverwrites;
         this.forceSafeDatastreamOverwrites = forceSafeDatastreamOverwrites;
+        this.datastreamStorePath = datastreamStorePath;
+        this.datastreamStoreMapper = datastreamStoreMapper;
     }
 
     //
@@ -163,6 +183,40 @@ public class AkubraLowlevelStorage
     public InputStream retrieveDatastream(String dsKey)
             throws LowlevelStorageException {
         return retrieve(datastreamStore, dsKey);
+    }
+
+    /**
+     * Opens a byte range directly from the managed datastream filesystem blob.
+     * This is available when the storage is configured with a filesystem store and mapper.
+     */
+    public org.ceskaexpedice.akubra.DatastreamRange retrieveDatastreamRange(
+            String dsKey, long offset, long requestedLength) {
+        if (offset < 0 || requestedLength < 0) {
+            throw new IllegalArgumentException("Offset and length must be non-negative");
+        }
+        if (datastreamStorePath == null || datastreamStoreMapper == null) {
+            throw new UnsupportedOperationException("Range reads are not configured for this datastream store");
+        }
+        try {
+            URI internalId = datastreamStoreMapper.getInternalId(getBlobId(dsKey));
+            Path root = datastreamStorePath.toPath().toAbsolutePath().normalize();
+            Path file = root.resolve(internalId.getRawSchemeSpecificPart()).normalize();
+            if (!file.toAbsolutePath().normalize().startsWith(root)) {
+                throw new IllegalArgumentException("Datastream path resolves outside the configured store");
+            }
+            FileChannel channel = FileChannel.open(file, StandardOpenOption.READ);
+            long totalSize = channel.size();
+            if (offset > totalSize) {
+                channel.close();
+                throw new IllegalArgumentException("Range offset is past end of datastream");
+            }
+            long actualLength = Math.min(requestedLength, totalSize - offset);
+            channel.position(offset);
+            return new org.ceskaexpedice.akubra.DatastreamRange(
+                    totalSize, offset, actualLength, Channels.newInputStream(channel));
+        } catch (IOException e) {
+            throw new FaultException("Error reading managed datastream range", e);
+        }
     }
 
     @Override

@@ -258,6 +258,16 @@ public class AkubraRepositoryImpl implements AkubraRepository {
     }
 
     @Override
+    public DatastreamRange getDatastreamContentRange(String pid, String dsId, long offset, long length) {
+        return coreRepository.getDatastreamContentRange(pid, dsId, offset, length);
+    }
+
+    @Override
+    public DatastreamRange getDatastreamContentRange(String pid, KnownDatastreams dsId, long offset, long length) {
+        return getDatastreamContentRange(pid, dsId.toString(), offset, length);
+    }
+
+    @Override
     public void deleteDatastream(String pid, String dsId) {
         coreRepository.deleteDatastream(pid, dsId);
     }

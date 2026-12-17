@@ -21,11 +21,13 @@ import org.apache.commons.io.IOUtils;
 import org.apache.solr.common.SolrInputField;
 import org.ceskaexpedice.akubra.KnownDatastreams;
 import org.ceskaexpedice.akubra.LockOperation;
+import org.ceskaexpedice.akubra.DatastreamRange;
 import org.ceskaexpedice.akubra.RepositoryException;
 import org.ceskaexpedice.akubra.config.RepositoryConfiguration;
 import org.ceskaexpedice.akubra.core.repository.CoreRepository;
 import org.ceskaexpedice.akubra.core.repository.RepositoryDatastream;
 import org.ceskaexpedice.akubra.core.repository.RepositoryObject;
+import org.ceskaexpedice.akubra.impl.utils.InternalSaxUtils;
 import org.ceskaexpedice.akubra.impl.utils.ProcessingIndexUtils;
 import org.ceskaexpedice.akubra.processingindex.ProcessingIndex;
 import org.ceskaexpedice.akubra.processingindex.ProcessingIndexItem;
@@ -49,6 +51,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -201,6 +204,29 @@ public class CoreRepositoryImpl implements CoreRepository {
             return null;
         }
         return streamContent;
+    }
+
+    @Override
+    public DatastreamRange getDatastreamContentRange(String pid, String dsId, long offset, long length) {
+        Map<String, String> metadata;
+        try (InputStream foxml = manager.retrieveObject(pid)) {
+            if (foxml == null) {
+                return null;
+            }
+            metadata = InternalSaxUtils.getDatastreamMetadata(foxml, dsId);
+        } catch (java.io.IOException e) {
+            throw new RepositoryException(e);
+        }
+        if (metadata == null || metadata.isEmpty()) {
+            return null;
+        }
+        if (!"M".equals(metadata.get("CONTROL_GROUP"))) {
+            throw new UnsupportedOperationException("Byte ranges are supported only for managed datastreams");
+        }
+        if (!"INTERNAL_ID".equals(metadata.get("LOCATION_TYPE")) || metadata.get("LOCATION") == null) {
+            throw new UnsupportedOperationException("Managed datastream has no internal storage reference");
+        }
+        return manager.retrieveDatastreamRange(metadata.get("LOCATION"), offset, length);
     }
 
     @Override

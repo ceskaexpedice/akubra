@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 
@@ -72,6 +73,48 @@ public class DatastreamReadTest {
     void testGetDatastreamContent_asStream() {
         InputStream imgThumb = akubraRepository.getDatastreamContent(PID_TITLE_PAGE, KnownDatastreams.IMG_THUMB).asInputStream();
         assertNotNull(imgThumb);
+    }
+
+    @Test
+    void testGetDatastreamContentRange_matchesFullDatastreamAtEndOfFile() throws Exception {
+        byte[] fullContent;
+        try (InputStream input = akubraRepository
+                .getDatastreamContent(PID_TITLE_PAGE, KnownDatastreams.IMG_THUMB)
+                .asInputStream()) {
+            fullContent = input.readAllBytes();
+        }
+
+        assertTrue(fullContent.length > 5);
+        long offset = fullContent.length - 5;
+        try (DatastreamRange range = akubraRepository.getDatastreamContentRange(
+                PID_TITLE_PAGE, KnownDatastreams.IMG_THUMB, offset, 20)) {
+            assertEquals(fullContent.length, range.getTotalSize());
+            assertEquals(offset, range.getOffset());
+            assertEquals(5, range.getLength());
+            assertArrayEquals(Arrays.copyOfRange(fullContent, (int) offset, fullContent.length),
+                    range.getInputStream().readAllBytes());
+        }
+    }
+
+    @Test
+    void testGetDatastreamContentRangeRejectsInlineXmlDatastream() {
+        assertThrows(UnsupportedOperationException.class,
+                () -> akubraRepository.getDatastreamContentRange(
+                        PID_TITLE_PAGE, KnownDatastreams.BIBLIO_DC, 0, 10));
+    }
+
+    @Test
+    void testGetDatastreamContentRangeRejectsOffsetPastEnd() throws Exception {
+        byte[] fullContent;
+        try (InputStream input = akubraRepository
+                .getDatastreamContent(PID_TITLE_PAGE, KnownDatastreams.IMG_THUMB)
+                .asInputStream()) {
+            fullContent = input.readAllBytes();
+        }
+
+        assertThrows(RepositoryException.class,
+                () -> akubraRepository.getDatastreamContentRange(
+                        PID_TITLE_PAGE, KnownDatastreams.IMG_THUMB, fullContent.length + 1L, 1));
     }
 
     @Test

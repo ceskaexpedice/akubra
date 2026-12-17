@@ -70,7 +70,13 @@ public final class InternalSaxUtils {
             factory.setNamespaceAware(true);
             SAXParser saxParser = factory.newSAXParser();
             DatastreamMetadataSaxHandler handler = new DatastreamMetadataSaxHandler(dsId);
-            saxParser.parse(foxml, handler);
+            try {
+                saxParser.parse(foxml, handler);
+            } catch (SAXException e) {
+                if (!FOUND.equals(e.getMessage())) {
+                    throw e;
+                }
+            }
             return handler.getMetadata();
         } catch (Exception e) {
             throw new RepositoryException(e);
