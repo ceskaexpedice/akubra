@@ -95,7 +95,7 @@ class AkubraDOManager {
 
     private HazelcastClientNode getLockService() {
         HazelcastConfiguration hazelcastConfiguration = configuration.getHazelcastConfiguration();
-        if(hazelcastConfiguration == null){
+        if (hazelcastConfiguration == null) {
             return null;
         }
         if (hazelcastClientNode == null) { // First check (without lock)
@@ -137,14 +137,18 @@ class AkubraDOManager {
     DigitalObject readObjectFromStorage(String pid) {
         DigitalObject retval;
         Object obj;
+        Unmarshaller unmarshaller = null;
         try (InputStream inputStream = this.storage.retrieveObject(pid);) {
-            Unmarshaller unmarshaller = unmarshallerPool.take();
+            unmarshaller = unmarshallerPool.take();
             obj = unmarshaller.unmarshal(inputStream);
-            unmarshallerPool.offer(unmarshaller);
         } catch (ObjectNotInLowlevelStorageException ex) {
             return null;
         } catch (Exception e) {
             throw new RepositoryException(e);
+        } finally {
+            if (unmarshaller != null) {
+                unmarshallerPool.offer(unmarshaller);
+            }
         }
         retval = (DigitalObject) obj;
         return retval;
@@ -287,18 +291,21 @@ class AkubraDOManager {
     }
 
     DigitalObject unmarshallObject(InputStream inputStream) {
+        Unmarshaller unmarshaller = null;
         try {
             Object obj;
-            Unmarshaller unmarshaller = unmarshallerPool.take();
+            unmarshaller = unmarshallerPool.take();
             obj = unmarshaller.unmarshal(inputStream);
-            unmarshallerPool.offer(unmarshaller);
             return (DigitalObject) obj;
         } catch (Exception e) {
             LOGGER.severe("Could not unmarshall object: " + e);
             throw new RepositoryException(e);
+        }finally {
+            if(unmarshaller != null){
+                unmarshallerPool.offer(unmarshaller);
+            }
         }
     }
-
 
     private void setLastModified(DigitalObject object) {
         boolean propertyExists = false;
@@ -421,7 +428,7 @@ class AkubraDOManager {
     public <T> T doWithLock(String pid, LockOperation<T> operation) {
         ILock lock = null;
         HazelcastClientNode hazelcastClientNode = getLockService();
-        if(hazelcastClientNode != null){
+        if (hazelcastClientNode != null) {
             try {
                 lock = hazelcastClientNode.getHzInstance().getLock(pid);
             } catch (Exception e) {
@@ -447,7 +454,7 @@ class AkubraDOManager {
         } catch (Exception e) {
             throw new RepositoryException(e);
         } finally {
-            if(lock != null){
+            if (lock != null) {
                 lock.unlock();
             }
         }
