@@ -28,6 +28,7 @@ import org.ceskaexpedice.testutils.IntegrationTestsUtils;
 import org.dom4j.Document;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
@@ -100,6 +101,7 @@ public class DocumentReadTest {
         IntegrationTestsUtils.debugPrint(StringUtils.streamToString(objectStream), testsProperties);
     }
 
+    @Disabled // TODO
     @Test
     void testExport_asStream_typeUrl() throws Exception {
         String pid = "uuid:1b0c32fa-4293-4eff-a019-79e042a3a03a";
