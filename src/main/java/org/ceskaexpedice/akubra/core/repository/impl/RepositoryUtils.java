@@ -175,6 +175,7 @@ public class RepositoryUtils {
 
     static InputStream readFromURL(String url) {
         try {
+            LOGGER.info("Reading datastream from URL: " + url);
             URL searchURL = new URL(url);
             URLConnection conn = searchURL.openConnection();
             conn.setUseCaches(true);

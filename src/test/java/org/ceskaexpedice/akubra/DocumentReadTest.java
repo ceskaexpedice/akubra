@@ -113,6 +113,10 @@ public class DocumentReadTest {
             String foxmlContent = originalFoxml.replace("__TEST_FILE_URL__", testFile.toUri().toString());
             Files.writeString(foxml, foxmlContent);
 
+            System.out.println("Test file URL: " + testFile.toUri());
+            System.out.println("Test file exists: " + Files.exists(testFile));
+            System.out.println("Test file absolute path: " + testFile.toAbsolutePath());
+
             try (InputStream objectStream = akubraRepository.export(pid).asInputStream()) {
                 assertNotNull(objectStream);
                 String exportedFoxml = StringUtils.streamToString(objectStream);
