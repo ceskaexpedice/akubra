@@ -102,19 +102,26 @@ public class DocumentReadTest {
 
     @Test
     void testExport_asStream_typeUrl() throws Exception {
+        String pid = "uuid:1b0c32fa-4293-4eff-a019-79e042a3a03a";
         Path foxml = TEST_REPOSITORY.resolve(
-                "objectStore/c7/5f/info%3Afedora%2Fuuid%3A1b0c32fa-4293-4eff-a019-79e042a3a03a"
-        );
-        Path testFile = TEST_REPOSITORY.resolve("test-file.txt");
-        Files.writeString(testFile, "Test content from file URL");
+                "objectStore/c7/5f/info%3Afedora%2Fuuid%3A1b0c32fa-4293-4eff-a019-79e042a3a03a");
 
-        String foxmlContent = Files.readString(foxml);
-        foxmlContent = foxmlContent.replace("__TEST_FILE_URL__", testFile.toUri().toString());
-        Files.writeString(foxml, foxmlContent);
+        String originalFoxml = Files.readString(foxml);
+        Path testFile = Path.of(getClass().getResource("/data/test-file.txt").toURI());
 
-        try (InputStream objectStream = akubraRepository.export("uuid:1b0c32fa-4293-4eff-a019-79e042a3a03a").asInputStream()) {
-            assertNotNull(objectStream);
-            IntegrationTestsUtils.debugPrint(StringUtils.streamToString(objectStream), testsProperties);
+        try {
+            String foxmlContent = originalFoxml.replace("__TEST_FILE_URL__", testFile.toUri().toString());
+            Files.writeString(foxml, foxmlContent);
+
+            try (InputStream objectStream = akubraRepository.export(pid).asInputStream()) {
+                assertNotNull(objectStream);
+                String exportedFoxml = StringUtils.streamToString(objectStream);
+                IntegrationTestsUtils.debugPrint(exportedFoxml, testsProperties);
+                assertTrue(exportedFoxml.contains("TEST_FILE"));
+                assertFalse(exportedFoxml.contains("__TEST_FILE_URL__"));
+            }
+        } finally {
+            Files.writeString(foxml, originalFoxml);
         }
     }
 
