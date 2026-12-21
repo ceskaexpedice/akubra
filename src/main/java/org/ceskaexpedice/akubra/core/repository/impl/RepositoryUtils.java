@@ -173,7 +173,7 @@ public class RepositoryUtils {
         return false;
     }
 
-    private static InputStream readFromURL(String url) {
+    static InputStream readFromURL(String url) {
         try {
             URL searchURL = new URL(url);
             URLConnection conn = searchURL.openConnection();

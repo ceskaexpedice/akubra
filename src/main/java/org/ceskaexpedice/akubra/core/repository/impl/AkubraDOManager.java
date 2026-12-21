@@ -391,12 +391,24 @@ class AkubraDOManager {
     private void resolveArchiveManagedStream(DatastreamType datastream) {
         if ("M".equals(datastream.getCONTROLGROUP())) {
             for (DatastreamVersionType datastreamVersion : datastream.getDatastreamVersion()) {
+                ContentLocationType contentLocation = datastreamVersion.getContentLocation();
                 try {
-                    InputStream stream = retrieveDatastream(datastreamVersion.getContentLocation().getREF());
-                    datastreamVersion.setBinaryContent(IOUtils.toByteArray(stream));
+                    String ref = contentLocation.getREF();
+                    String type = contentLocation.getTYPE();
+                    InputStream stream;
+                    if ("URL".equals(type)) {
+                        stream = RepositoryUtils.readFromURL(ref);
+                    } else {
+                        stream = retrieveDatastream(ref);
+                    }
+                    try (InputStream input = stream) {
+                        datastreamVersion.setBinaryContent(IOUtils.toByteArray(input));
+                    }
                     datastreamVersion.setContentLocation(null);
                 } catch (Exception ex) {
-                    LOGGER.severe("Could not resolve archive managed datastream: " + ex);
+                    throw new RepositoryException(
+                            "Could not resolve archive managed datastream "
+                                    + datastream.getID() + ": " + ex.getMessage(), ex);
                 }
             }
         }

@@ -78,7 +78,7 @@ public class RepositoryUtilsTest {
     public void testReadXMLNDK_1_RELS_EXT_GetContent() throws IOException {
         InputStream is = RepositoryUtilsTest.class.getResourceAsStream("info%253Afedora%252Fuuid%253A99a5df44-55a4-4ed3-8e1f-e8c49ebcd603");
         assertNotNull(is);
-        //TODO: Core repisotory is null ??  Should test with core repository
+        //TODO: Core repository is null ??  Should test with core repository
         InputStream bilioMods = RepositoryUtils.getDatastreamContent("", is, "RELS-EXT", null);
         Document parsedDocument = Dom4jUtils.streamToDocument(bilioMods, true);
         assertNotNull(parsedDocument);

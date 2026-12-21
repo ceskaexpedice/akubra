@@ -31,6 +31,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Date;
 import java.util.Properties;
 
@@ -96,6 +98,24 @@ public class DocumentReadTest {
         InputStream objectStream = akubraRepository.export(PID_TITLE_PAGE).asInputStream();
         assertNotNull(objectStream);
         IntegrationTestsUtils.debugPrint(StringUtils.streamToString(objectStream), testsProperties);
+    }
+
+    @Test
+    void testExport_asStream_typeUrl() throws Exception {
+        Path foxml = TEST_REPOSITORY.resolve(
+                "objectStore/c7/5f/info%3Afedora%2Fuuid%3A1b0c32fa-4293-4eff-a019-79e042a3a03a"
+        );
+        Path testFile = TEST_REPOSITORY.resolve("test-file.txt");
+        Files.writeString(testFile, "Test content from file URL");
+
+        String foxmlContent = Files.readString(foxml);
+        foxmlContent = foxmlContent.replace("__TEST_FILE_URL__", testFile.toUri().toString());
+        Files.writeString(foxml, foxmlContent);
+
+        try (InputStream objectStream = akubraRepository.export("uuid:1b0c32fa-4293-4eff-a019-79e042a3a03a").asInputStream()) {
+            assertNotNull(objectStream);
+            IntegrationTestsUtils.debugPrint(StringUtils.streamToString(objectStream), testsProperties);
+        }
     }
 
     @Test

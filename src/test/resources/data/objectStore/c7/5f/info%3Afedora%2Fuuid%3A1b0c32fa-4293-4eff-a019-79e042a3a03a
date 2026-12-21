@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<digitalObject VERSION="1.1" PID="uuid:1b0c32fa-4293-4eff-a019-79e042a3a03a"
+               xmlns="info:fedora/fedora-system:def/foxml#">
+    <objectProperties>
+        <property NAME="info:fedora/fedora-system:def/model#state" VALUE="Active"/>
+        <property NAME="info:fedora/fedora-system:def/model#createdDate" VALUE="2024-06-13T09:43:22.112Z"/>
+        <property NAME="info:fedora/fedora-system:def/view#lastModifiedDate" VALUE="2024-06-13T09:43:22.217Z"/>
+    </objectProperties>
+    <datastream ID="BIBLIO_MODS" CONTROL_GROUP="X" STATE="A" VERSIONABLE="true">
+        <datastreamVersion ID="BIBLIO_MODS.0" CREATED="2024-06-13T09:43:22.112Z" MIMETYPE="application/xml"
+                           FORMAT_URI="http://www.loc.gov/mods/v3">
+            <xmlContent>
+                <mods:modsCollection xmlns:mods="http://www.loc.gov/mods/v3"
+                                     xmlns:foxml="info:fedora/fedora-system:def/foxml#"
+                                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+                    <mods:mods version="3.4">
+                        <mods:titleInfo lang="cze">
+                            <mods:title>knihovna Jihlava</mods:title>
+                        </mods:titleInfo>
+                    </mods:mods>
+                </mods:modsCollection>
+            </xmlContent>
+        </datastreamVersion>
+    </datastream>
+    <datastream ID="RELS-EXT" CONTROL_GROUP="X" STATE="A" VERSIONABLE="true">
+        <datastreamVersion ID="RELS-EXT.0" CREATED="2024-06-13T09:43:22.112Z" MIMETYPE="application/xml"
+                           FORMAT_URI="info:fedora/fedora-system:FedoraRELSExt-1.0">
+            <xmlContent>
+                <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+                         xmlns:foxml="info:fedora/fedora-system:def/foxml#"
+                         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+                    <rdf:Description rdf:about="info:fedora/uuid:1b0c32fa-4293-4eff-a019-79e042a3a03a">
+                        <model:hasModel rdf:resource="info:fedora/model:collection"
+                                        xmlns:model="info:fedora/fedora-system:def/model#"/>
+                        <oai:itemID xmlns:oai="http://www.openarchives.org/OAI/2.0/">
+                            uuid:1b0c32fa-4293-4eff-a019-79e042a3a03a
+                        </oai:itemID>
+                        <rel:policy xmlns:rel="http://www.nsdl.org/ontologies/relationships#">policy:public</rel:policy>
+                        <rel:standalone xmlns:rel="http://www.nsdl.org/ontologies/relationships#">false</rel:standalone>
+                    </rdf:Description>
+                </rdf:RDF>
+            </xmlContent>
+        </datastreamVersion>
+    </datastream>
+    <datastream ID="TEST_FILE" CONTROL_GROUP="M" STATE="A" VERSIONABLE="true">
+        <datastreamVersion ID="TEST_FILE.0"
+                           CREATED="2024-06-13T09:43:22.112Z"
+                           MIMETYPE="text/plain">
+            <contentLocation TYPE="URL" REF="file:///C:/projects/akubra/src/test/resources/data/test-file.txt"/>
+        </datastreamVersion>
+    </datastream>
+</digitalObject>
