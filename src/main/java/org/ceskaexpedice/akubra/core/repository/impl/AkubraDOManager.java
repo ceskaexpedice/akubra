@@ -65,7 +65,7 @@ class AkubraDOManager {
     private RepositoryConfiguration configuration;
     private ILowlevelStorage storage;
 
-    private HazelcastClientNode hazelcastClientNode;
+    private volatile HazelcastClientNode hazelcastClientNode;
 
     private final BlockingQueue<Unmarshaller> unmarshallerPool = new LinkedBlockingQueue<>(UNMARSHALLER_POOL_CAPACITY);
     private Marshaller marshaller;
@@ -102,8 +102,9 @@ class AkubraDOManager {
             synchronized (this) {
                 if (hazelcastClientNode == null) { // Second check (within lock)
                     try {
-                        hazelcastClientNode = new HazelcastClientNode();
-                        hazelcastClientNode.ensureHazelcastNode(hazelcastConfiguration);
+                        HazelcastClientNode node = new HazelcastClientNode();
+                        node.ensureHazelcastNode(hazelcastConfiguration);
+                        hazelcastClientNode = node;
                     } catch (Exception e) {
                         throw new DistributedLocksException(DistributedLocksException.LOCK_SERVER_ERROR, e);
                     }
