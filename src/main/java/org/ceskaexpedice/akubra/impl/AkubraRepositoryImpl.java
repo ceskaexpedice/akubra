@@ -143,7 +143,6 @@ public class AkubraRepositoryImpl implements AkubraRepository {
             if (repositoryObject == null) {
                 return null;
             }
-            coreRepository.deleteDatastream(pid, dsId);
             coreRepository.createXMLDatastream(repositoryObject, dsId, mimeType, binaryContent);
             return null;
         });
@@ -175,7 +174,6 @@ public class AkubraRepositoryImpl implements AkubraRepository {
             if (repositoryObject == null) {
                 return null;
             }
-            coreRepository.deleteDatastream(pid, dsId);
             coreRepository.createManagedDatastream(repositoryObject, dsId, mimeType, binaryContent);
             return null;
         });
@@ -207,7 +205,6 @@ public class AkubraRepositoryImpl implements AkubraRepository {
             if (repositoryObject == null) {
                 return null;
             }
-            coreRepository.deleteDatastream(pid, dsId);
             coreRepository.createExternalDatastream(repositoryObject, dsId, url, mimeType);
             return null;
         });

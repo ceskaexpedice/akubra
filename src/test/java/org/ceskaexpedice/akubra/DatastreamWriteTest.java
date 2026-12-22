@@ -31,8 +31,10 @@ import org.ceskaexpedice.testutils.IntegrationTestsUtils;
 import org.dom4j.Document;
 import org.junit.jupiter.api.*;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -54,7 +56,7 @@ public class DatastreamWriteTest {
         mockFeeder = mock(ProcessingIndexSolr.class);
         RepositoryConfiguration config = AkubraTestsUtils.createRepositoryConfig(TEST_OUTPUT_REPOSITORY.toFile().getAbsolutePath(), testsProperties, hazelcastConfig);
         CoreRepository coreRepository = CoreRepositoryFactory.createRepository(config);
-        ((CoreRepositoryImpl)coreRepository).setProcessingIndex(mockFeeder);
+        ((CoreRepositoryImpl) coreRepository).setProcessingIndex(mockFeeder);
         akubraRepository = AkubraRepositoryFactory.createRepository(coreRepository);
     }
 
@@ -90,7 +92,7 @@ public class DatastreamWriteTest {
 
         DigitalObject digitalObject = akubraRepository.get(PID_MONOGRAPH).asDigitalObject();
         Document document = Dom4jUtils.streamToDocument(akubraRepository.marshall(digitalObject), true);
-        IntegrationTestsUtils.debugPrint(document.asXML(),testsProperties);
+        IntegrationTestsUtils.debugPrint(document.asXML(), testsProperties);
     }
 
     @Test
@@ -106,7 +108,7 @@ public class DatastreamWriteTest {
 
         DigitalObject digitalObject = akubraRepository.get(PID_MONOGRAPH).asDigitalObject();
         Document document = Dom4jUtils.streamToDocument(akubraRepository.marshall(digitalObject), true);
-        IntegrationTestsUtils.debugPrint(document.asXML(),testsProperties);
+        IntegrationTestsUtils.debugPrint(document.asXML(), testsProperties);
     }
 
     @Test
@@ -120,7 +122,7 @@ public class DatastreamWriteTest {
 
         DigitalObject digitalObject = akubraRepository.get(PID_MONOGRAPH).asDigitalObject();
         Document document = Dom4jUtils.streamToDocument(akubraRepository.marshall(digitalObject), true);
-        IntegrationTestsUtils.debugPrint(document.asXML(),testsProperties);
+        IntegrationTestsUtils.debugPrint(document.asXML(), testsProperties);
     }
 
     @Test
@@ -133,4 +135,68 @@ public class DatastreamWriteTest {
         Assertions.assertFalse(datastreamExists);
     }
 
+    @Test
+    void testUpdateXMLDatastream() throws IOException {
+        // Create original datastream
+        Path importFile = Path.of("src/test/resources/xmlStream.xml");
+        try (InputStream inputStream = Files.newInputStream(importFile)) {
+            akubraRepository.createXMLDatastream(PID_MONOGRAPH, "pepo", "text/xml", inputStream);
+        }
+
+        // Update datastream
+        String updatedContent = "<updated>new content</updated>";
+        try (InputStream inputStream = new ByteArrayInputStream(updatedContent.getBytes(StandardCharsets.UTF_8))) {
+            akubraRepository.updateXMLDatastream(PID_MONOGRAPH, "pepo", "text/xml", inputStream);
+        }
+
+        // Verify datastream
+        Assertions.assertTrue(akubraRepository.datastreamExists(PID_MONOGRAPH, "pepo"));
+        String actualContent = akubraRepository.getDatastreamContent(PID_MONOGRAPH, "pepo").asString();
+        Document expectedDocument = Dom4jUtils.streamToDocument(new ByteArrayInputStream(updatedContent.getBytes(StandardCharsets.UTF_8)), true);
+        Document actualDocument = Dom4jUtils.streamToDocument(new ByteArrayInputStream(actualContent.getBytes(StandardCharsets.UTF_8)), true);
+        Assertions.assertEquals(expectedDocument.getRootElement().getName(), actualDocument.getRootElement().getName());
+        Assertions.assertEquals(expectedDocument.getRootElement().getText(), actualDocument.getRootElement().getText());
+    }
+
+    @Test
+    void testUpdateManagedDatastream() throws IOException {
+        // Create original datastream
+        Path importFile = Path.of("src/test/resources/thumbnail.jpg");
+        try (InputStream inputStream = Files.newInputStream(importFile)) {
+            akubraRepository.createManagedDatastream(PID_MONOGRAPH, "pepo", "image/jpeg", inputStream);
+        }
+
+        // Update datastream
+        byte[] updatedContent = "updated managed content".getBytes(StandardCharsets.UTF_8);
+        try (InputStream inputStream = new ByteArrayInputStream(updatedContent)) {
+            akubraRepository.updateManagedDatastream(PID_MONOGRAPH, "pepo", "text/plain", inputStream);
+        }
+
+        // Verify datastream
+        Assertions.assertTrue(akubraRepository.datastreamExists(PID_MONOGRAPH, "pepo"));
+        try (InputStream actualContent = akubraRepository.getDatastreamContent(PID_MONOGRAPH, "pepo").asInputStream()) {
+            Assertions.assertArrayEquals(updatedContent, actualContent.readAllBytes());
+        }
+    }
+
+    @Test
+    void testUpdateExternalDatastream() {
+        String originalUrl = "http://www.pepo.cz";
+        String updatedUrl = "http://www.updated-pepo.cz";
+
+        // Create original datastream
+        akubraRepository.createExternalDatastream(PID_MONOGRAPH, "pepo", originalUrl, "image/jpeg");
+        Assertions.assertTrue(akubraRepository.datastreamExists(PID_MONOGRAPH, "pepo"));
+
+        // Update datastream
+        akubraRepository.updateExternalDatastream(PID_MONOGRAPH, "pepo", updatedUrl, "image/png");
+
+        // Verify datastream
+        Assertions.assertTrue(akubraRepository.datastreamExists(PID_MONOGRAPH, "pepo"));
+        DatastreamMetadata metadata = akubraRepository.getDatastreamMetadata(PID_MONOGRAPH, "pepo");
+        Assertions.assertEquals("pepo", metadata.getId());
+        Assertions.assertEquals("E", metadata.getControlGroup());
+        Assertions.assertEquals(updatedUrl, metadata.getLocation());
+        Assertions.assertEquals("image/png", metadata.getMimetype());
+    }
 }
